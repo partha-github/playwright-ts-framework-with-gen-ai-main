@@ -1,0 +1,47 @@
+name: Playwright Tests
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+    - name: Install dependencies
+      run: npm ci
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps
+    - name: Use secrets in environment
+      run: |
+          echo "REQRES_API_KEY=${{ secrets.REQRES_API_KEY }}" >> .env
+    - name: Run Playwright ui tests on Chromium
+      if: ${{ always() }}
+      env:
+        PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/ui
+      run: npm run test:ui:chromium
+
+    - uses: actions/upload-artifact@v4
+      if: ${{ !cancelled() }}
+      with:
+        name: playwright-ui-tests-report
+        path: playwright-report/
+        retention-days: 10
+
+    - name: Run Playwright api tests
+      if: ${{ always() }}
+      env:
+        PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/api
+      run: npm run test:api
+
+    - uses: actions/upload-artifact@v4
+      if: ${{ !cancelled() }}
+      with:
+        name: playwright-api-tests-report
+        path: playwright-report/
+        retention-days: 10
